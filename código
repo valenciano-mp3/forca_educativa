@@ -1,0 +1,123 @@
+"""
+Script: jogo_forca.py
+Objetivo: Jogo da Forca simplificado e interativo para fins educativos.
+Disciplina: Programação de Computadores
+
+Modelagem de Dados Central:
+    - palavra_secreta (String): A palavra sorteada que o usuário deve adivinhar.
+    - palavra_oculta (Lista de Strings): Representação visual das lacunas ['_', '_'].
+    - letras_tentadas (Conjunto/Set): Histórico de palpites unificados do jogador.
+"""
+
+import random
+
+
+def inicializar_jogo():
+    """Sorteia a palavra secreta e prepara as estruturas de dados iniciais.
+
+    Argumentos:
+        Nenhum.
+
+    Retorna:
+        tuple: Uma tupla contendo três elementos:
+            - palavra_secreta (str): A palavra escolhida aleatoriamente.
+            - palavra_oculta (list): Lista preenchida com lacunas '_' baseada no 
+              tamanho da palavra.
+            - letras_tentadas (set): Um conjunto vazio para armazenar o histórico.
+    """
+    banco_palavras = ["PYTHON", "PROGRAMACAO", "ESTRUTURA", "ALGORITMO", "DESENVOLVEDOR"]
+    palavra_secreta = random.choice(banco_palavras)
+    
+    # Gera a lista de lacunas multiplicando o caractere pelo tamanho da string
+    palavra_oculta = ["_"] * len(palavra_secreta)
+    
+    # JUSTIFICATIVA TÉCNICA PARA O USO DE CONJUNTO (SET):
+    # Escolhi a estrutura do tipo 'set' para armazenar as tentativas por dois motivos:
+    # 1. Unicidade Nativa: O set barra elementos duplicados automaticamente. Se o jogador 
+    #    repetir uma letra, a estrutura ignora, limpando a necessidade de validações manuais.
+    # 2. Performance O(1): A busca de elementos em tabelas de dispersão (sets) acontece em 
+    #    tempo constante. Evita que o Python tenha que varrer um histórico inteiro (como faria 
+    #    em uma lista de complexidade O(n)) a cada nova jogada.
+    letras_tentadas = set()
+    
+    return palavra_secreta, palavra_oculta, letras_tentadas
+
+
+def processar_tentativa(letra, palavra_secreta, palavra_oculta):
+    """Valida a presença da letra na palavra secreta e atualiza a interface mascarada.
+
+    Argumentos:
+        letra (str): O palpite atual enviado pelo jogador (já em maiúscula).
+        palavra_secreta (str): A palavra correta alvo da rodada.
+        palavra_oculta (list): A lista de lacunas que representa o progresso em memória.
+
+    Retorna:
+        bool: True se a letra existir na palavra secreta (acerto), False caso contrário (erro).
+    """
+    if letra in palavra_secreta:
+        # O enumerate() mapeia o índice posicional e o caractere simultaneamente
+        for indice, caractere in enumerate(palavra_secreta):
+            if caractere == letra:
+                palavra_oculta[indice] = letra  # Atualização dinâmica da lista mutável
+        return True
+    return False
+
+
+# ==============================================================================
+# BLOCO PRINCIPAL: ORQUESTRAÇÃO DO FLUXO DO JOGO (EVENT LOOP)
+# ==============================================================================
+if __name__ == "__main__":
+    # Inicializa as variáveis através do retorno da função de setup
+    palavra_secreta, palavra_oculta, letras_tentadas = inicializar_jogo()
+    
+    # Regra de negócio: Definição do limite de erros permitidos
+    tentativas_restantes = 6
+    
+    print("=" * 45)
+    print("      BEM-VINDO AO JOGO DA FORCA EDUCATIVO")
+    print("=" * 45)
+    
+    # O laço 'while' mantém o jogo ativo se houver tentativas e lacunas pendentes
+    while tentativas_restantes > 0 and "_" in palavra_oculta:
+        
+        # Interface Textual: Apresentação de status e formatação da palavra
+        print(f"\nPalavra atual: {' '.join(palavra_oculta)}")
+        print(f"Letras já tentadas: {sorted(list(letras_tentadas))}")
+        print(f"Tentativas restantes: {tentativas_restantes}")
+        print("-" * 45)
+        
+        # Coleta e padronização do input do jogador
+        palpite = input("Digite uma letra: ").upper().strip()
+        
+        # Tratamento de Fallback: Garante que a entrada seja exatamente um caractere alfabético
+        if len(palpite) != 1 or not palpite.isalpha():
+            print("\n[Aviso] Entrada inválida! Por favor, digite apenas uma única letra.")
+            continue
+            
+        # Validação de Repetição: Uso da busca otimizada O(1) do conjunto
+        if palpite in letras_tentadas:
+            print(f"\n[Aviso] Você já tentou a letra '{palpite}'. Escolha outra!")
+            continue
+            
+        # Adiciona o palpite inédito ao conjunto de histórico
+        letras_tentadas.add(palpite)
+        
+        # Executa o motor mecânico modularizado
+        acertou_letra = processar_tentativa(palpite, palavra_secreta, palavra_oculta)
+        
+        # Emissão de feedbacks imediatos baseados no retorno lógico da função
+        if acertou_letra:
+            print(f"\nMuito bom! A letra '{palpite}' faz parte da palavra.")
+        else:
+            print(f"\nQue pena! A letra '{palpite}' não está na palavra.")
+            tentativas_restantes -= 1  # Decrementa o contador de controle
+            
+    # ==============================================================================
+    # CONCLUSÃO DA PARTIDA: Verificação final de vitória ou derrota
+    # ==============================================================================
+    print("\n" + "=" * 45)
+    if "_" not in palavra_oculta:
+        print(f"PARABÉNS! Você descobriu a palavra: {palavra_secreta}")
+    else:
+        print(f"GAME OVER! Suas tentativas acabaram. A palavra era: {palavra_secreta}")
+    print("=" * 45)
